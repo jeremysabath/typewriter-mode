@@ -15,11 +15,15 @@ struct MenuBarView: View {
 
             Divider()
 
+            modeSection
+
+            Divider()
+
             speedSection
 
             Divider()
 
-            presetsSection
+            feedbackSection
 
             Divider()
 
@@ -29,7 +33,7 @@ struct MenuBarView: View {
             .keyboardShortcut("q")
         }
         .padding(12)
-        .frame(width: 220)
+        .frame(width: 260)
     }
 
     private var permissionWarning: some View {
@@ -72,6 +76,24 @@ struct MenuBarView: View {
         .disabled(!hasAccessibilityPermission)
     }
 
+    private var modeSection: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text("Mode")
+                .font(.headline)
+
+            Picker("", selection: $preferences.mode) {
+                ForEach(Mode.allCases, id: \.self) { mode in
+                    Text(mode.displayName).tag(mode)
+                }
+            }
+            .pickerStyle(.segmented)
+
+            Text(preferences.mode.description)
+                .font(.caption)
+                .foregroundColor(.secondary)
+        }
+    }
+
     private var speedSection: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack {
@@ -92,23 +114,6 @@ struct MenuBarView: View {
                 step: 10
             )
 
-            HStack {
-                Text("Slower")
-                    .font(.caption)
-                    .foregroundColor(.secondary)
-                Spacer()
-                Text("Faster")
-                    .font(.caption)
-                    .foregroundColor(.secondary)
-            }
-        }
-    }
-
-    private var presetsSection: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text("Presets")
-                .font(.headline)
-
             HStack(spacing: 8) {
                 ForEach(Preferences.delayPresets, id: \.ms) { preset in
                     Button(preset.name) {
@@ -118,6 +123,67 @@ struct MenuBarView: View {
                     .controlSize(.small)
                     .opacity(preferences.delayMs == preset.ms ? 1.0 : 0.6)
                 }
+            }
+        }
+    }
+
+    private var feedbackSection: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Feedback")
+                .font(.headline)
+
+            HStack {
+                Text("Sound")
+                    .font(.subheadline)
+                Spacer()
+                Picker("", selection: Binding(
+                    get: { preferences.soundId },
+                    set: { newValue in
+                        preferences.soundId = newValue
+                        // Preview the sound
+                        if newValue != "none" {
+                            NSSound(named: NSSound.Name(newValue))?.play()
+                        }
+                    }
+                )) {
+                    ForEach(SoundOption.options) { option in
+                        Text(option.name).tag(option.id)
+                    }
+                }
+                .frame(width: 120)
+            }
+
+            HStack {
+                Text("Flash Color")
+                    .font(.subheadline)
+                Spacer()
+                Button(action: {
+                    let panel = NSColorPanel.shared
+                    panel.color = preferences.flashColor
+                    panel.setTarget(nil)
+                    panel.setAction(nil)
+                    panel.isContinuous = true
+                    panel.showsAlpha = true
+                    NSApp.orderFrontColorPanel(nil)
+
+                    // Observe color changes
+                    NotificationCenter.default.addObserver(
+                        forName: NSColorPanel.colorDidChangeNotification,
+                        object: panel,
+                        queue: .main
+                    ) { _ in
+                        preferences.flashColor = panel.color
+                    }
+                }) {
+                    RoundedRectangle(cornerRadius: 4)
+                        .fill(Color(nsColor: preferences.flashColor.withAlphaComponent(1.0)))
+                        .frame(width: 24, height: 24)
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 4)
+                                .stroke(Color.secondary.opacity(0.5), lineWidth: 1)
+                        )
+                }
+                .buttonStyle(.plain)
             }
         }
     }

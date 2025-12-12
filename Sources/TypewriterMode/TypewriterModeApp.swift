@@ -28,7 +28,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         // Initialize components
         preferences = Preferences()
         rateLimiter = RateLimiter(preferences: preferences)
-        feedback = Feedback()
+        feedback = Feedback(preferences: preferences)
         eventTap = EventTap(rateLimiter: rateLimiter, feedback: feedback, preferences: preferences)
 
         // Check initial permission state (try to create event tap)
@@ -58,7 +58,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         }
 
         popover = NSPopover()
-        popover.contentSize = NSSize(width: 220, height: 280)
+        popover.contentSize = NSSize(width: 280, height: 420)
         popover.behavior = .transient
         updatePopoverContent()
     }

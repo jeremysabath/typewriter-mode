@@ -1,12 +1,22 @@
 import AppKit
+import Combine
 
 final class Feedback {
     private var shakeWindow: NSWindow?
-    private let sound: NSSound?
+    private var shakeView: NSView?
+    private let preferences: Preferences
+    private var cancellables = Set<AnyCancellable>()
 
-    init() {
-        self.sound = NSSound(named: "Tink")
+    init(preferences: Preferences) {
+        self.preferences = preferences
         setupShakeWindow()
+
+        // Update flash color when preference changes
+        preferences.$flashColor
+            .sink { [weak self] color in
+                self?.updateFlashColor(color)
+            }
+            .store(in: &cancellables)
     }
 
     private func setupShakeWindow() {
@@ -24,13 +34,17 @@ final class Feedback {
         window.ignoresMouseEvents = true
         window.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
 
-        // Create a semi-transparent view for the shake effect
         let shakeView = NSView(frame: screen.frame)
         shakeView.wantsLayer = true
-        shakeView.layer?.backgroundColor = NSColor.red.withAlphaComponent(0.03).cgColor
+        shakeView.layer?.backgroundColor = preferences.flashColor.cgColor
         window.contentView = shakeView
 
+        self.shakeView = shakeView
         self.shakeWindow = window
+    }
+
+    private func updateFlashColor(_ color: NSColor) {
+        shakeView?.layer?.backgroundColor = color.cgColor
     }
 
     func trigger() {
@@ -39,12 +53,18 @@ final class Feedback {
     }
 
     private func playSound() {
-        sound?.stop()
-        sound?.play()
+        guard preferences.soundId != "none" else { return }
+        if let sound = NSSound(named: NSSound.Name(preferences.soundId)) {
+            sound.stop()
+            sound.play()
+        }
     }
 
     private func shakeScreen() {
         guard let window = shakeWindow, let screen = NSScreen.main else { return }
+
+        // Update color before showing
+        shakeView?.layer?.backgroundColor = preferences.flashColor.cgColor
 
         window.setFrame(screen.frame, display: false)
         window.orderFront(nil)

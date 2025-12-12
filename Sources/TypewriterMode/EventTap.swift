@@ -98,9 +98,14 @@ final class EventTap {
         if rateLimiter.shouldAllow() {
             return Unmanaged.passUnretained(event)
         } else {
-            // Keystroke was too fast - drop it and trigger feedback
+            // Keystroke was too fast - trigger feedback
             DispatchQueue.main.async { [weak self] in
                 self?.feedback.trigger()
+            }
+            // In soft mode, let the keystroke through anyway
+            // In hard mode, block it
+            if preferences.mode == .soft {
+                return Unmanaged.passUnretained(event)
             }
             return nil
         }
