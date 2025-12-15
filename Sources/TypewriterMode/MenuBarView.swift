@@ -142,7 +142,10 @@ struct MenuBarView: View {
                         preferences.soundId = newValue
                         // Preview the sound
                         if newValue != "none" {
-                            NSSound(named: NSSound.Name(newValue))?.play()
+                            if let sound = NSSound(named: NSSound.Name(newValue)) {
+                                sound.volume = preferences.soundVolume
+                                sound.play()
+                            }
                         }
                     }
                 )) {
@@ -151,6 +154,26 @@ struct MenuBarView: View {
                     }
                 }
                 .frame(width: 120)
+            }
+
+            HStack {
+                Text("Volume")
+                    .font(.subheadline)
+                Slider(
+                    value: $preferences.soundVolume,
+                    in: 0...1,
+                    onEditingChanged: { editing in
+                        if !editing {
+                            // Preview sound when slider stops
+                            if preferences.soundId != "none" {
+                                if let sound = NSSound(named: NSSound.Name(preferences.soundId)) {
+                                    sound.volume = preferences.soundVolume
+                                    sound.play()
+                                }
+                            }
+                        }
+                    }
+                )
             }
 
             HStack {

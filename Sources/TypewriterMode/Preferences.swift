@@ -49,6 +49,7 @@ final class Preferences: ObservableObject {
         static let delayMs = "delayMs"
         static let mode = "mode"
         static let soundId = "soundId"
+        static let soundVolume = "soundVolume"
         static let flashColorRed = "flashColorRed"
         static let flashColorGreen = "flashColorGreen"
         static let flashColorBlue = "flashColorBlue"
@@ -79,6 +80,12 @@ final class Preferences: ObservableObject {
         }
     }
 
+    @Published var soundVolume: Float {
+        didSet {
+            UserDefaults.standard.set(soundVolume, forKey: Keys.soundVolume)
+        }
+    }
+
     @Published var flashColor: NSColor {
         didSet {
             UserDefaults.standard.set(Double(flashColor.redComponent), forKey: Keys.flashColorRed)
@@ -96,6 +103,7 @@ final class Preferences: ObservableObject {
         self.mode = Mode(rawValue: modeRaw) ?? .hard
 
         self.soundId = UserDefaults.standard.string(forKey: Keys.soundId) ?? "Tink"
+        self.soundVolume = UserDefaults.standard.object(forKey: Keys.soundVolume) as? Float ?? 0.5
 
         let red = UserDefaults.standard.object(forKey: Keys.flashColorRed) as? Double ?? 1.0
         let green = UserDefaults.standard.object(forKey: Keys.flashColorGreen) as? Double ?? 0.0

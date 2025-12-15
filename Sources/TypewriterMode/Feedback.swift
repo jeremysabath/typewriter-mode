@@ -56,6 +56,7 @@ final class Feedback {
         guard preferences.soundId != "none" else { return }
         if let sound = NSSound(named: NSSound.Name(preferences.soundId)) {
             sound.stop()
+            sound.volume = preferences.soundVolume
             sound.play()
         }
     }
