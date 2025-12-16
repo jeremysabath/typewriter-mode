@@ -42,8 +42,12 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             _ = eventTap.start()
         }
 
-        // Periodically check permission state
-        Timer.scheduledTimer(withTimeInterval: 2.0, repeats: true) { [weak self] _ in
+        // Check permission when app becomes active (user returns from System Settings)
+        NotificationCenter.default.addObserver(
+            forName: NSApplication.didBecomeActiveNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
             self?.checkPermissionState()
         }
     }

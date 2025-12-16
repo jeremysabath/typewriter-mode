@@ -1,50 +1,12 @@
 import AppKit
-import Combine
 
 final class Feedback {
     private var shakeWindow: NSWindow?
-    private var shakeView: NSView?
     private let preferences: Preferences
-    private var cancellables = Set<AnyCancellable>()
 
     init(preferences: Preferences) {
         self.preferences = preferences
-        setupShakeWindow()
-
-        // Update flash color when preference changes
-        preferences.$flashColor
-            .sink { [weak self] color in
-                self?.updateFlashColor(color)
-            }
-            .store(in: &cancellables)
-    }
-
-    private func setupShakeWindow() {
-        guard let screen = NSScreen.main else { return }
-
-        let window = NSWindow(
-            contentRect: screen.frame,
-            styleMask: .borderless,
-            backing: .buffered,
-            defer: false
-        )
-        window.level = .screenSaver
-        window.backgroundColor = .clear
-        window.isOpaque = false
-        window.ignoresMouseEvents = true
-        window.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
-
-        let shakeView = NSView(frame: screen.frame)
-        shakeView.wantsLayer = true
-        shakeView.layer?.backgroundColor = preferences.flashColor.cgColor
-        window.contentView = shakeView
-
-        self.shakeView = shakeView
-        self.shakeWindow = window
-    }
-
-    private func updateFlashColor(_ color: NSColor) {
-        shakeView?.layer?.backgroundColor = color.cgColor
+        // Window is now created lazily in shakeScreen(), not here
     }
 
     func trigger() {
@@ -62,12 +24,27 @@ final class Feedback {
     }
 
     private func shakeScreen() {
-        guard let window = shakeWindow, let screen = NSScreen.main else { return }
+        guard let screen = NSScreen.main else { return }
 
-        // Update color before showing
-        shakeView?.layer?.backgroundColor = preferences.flashColor.cgColor
+        // Create window lazily - this is the key fix
+        let window = NSWindow(
+            contentRect: screen.frame,
+            styleMask: .borderless,
+            backing: .buffered,
+            defer: false
+        )
+        window.level = .screenSaver
+        window.backgroundColor = .clear
+        window.isOpaque = false
+        window.ignoresMouseEvents = true
+        window.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
 
-        window.setFrame(screen.frame, display: false)
+        let shakeView = NSView(frame: screen.frame)
+        shakeView.wantsLayer = true
+        shakeView.layer?.backgroundColor = preferences.flashColor.cgColor
+        window.contentView = shakeView
+
+        self.shakeWindow = window
         window.orderFront(nil)
 
         let originalFrame = screen.frame
@@ -84,9 +61,10 @@ final class Feedback {
             delay += shakeDuration
         }
 
-        // Hide window after shake completes
+        // Destroy window after shake completes - don't keep it around
         DispatchQueue.main.asyncAfter(deadline: .now() + delay + 0.05) { [weak self] in
             self?.shakeWindow?.orderOut(nil)
+            self?.shakeWindow = nil  // Release the window
         }
     }
 }
